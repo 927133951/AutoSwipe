@@ -4,5 +4,6 @@
     android:summary="自动上滑刷短视频"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="true"
     android:canPerformGestures="true"
     android:notificationTimeout="100"/>
