@@ -89,6 +89,14 @@ public class MainActivity extends Activity {
         });
         root.addView(checkUpd, mw());
 
+        TextView accFix = new TextView(this);
+        accFix.setText("无法开启无障碍 / 提示敏感权限被拒？点此查看解决方法");
+        accFix.setTextSize(13);
+        accFix.setTextColor(0xFF1565C0);
+        accFix.setPadding(0, dp(10), 0, 0);
+        accFix.setOnClickListener(v -> showAccHelp());
+        root.addView(accFix, mw());
+
         TextView tip = new TextView(this);
         tip.setText("使用说明：\n"
                 + "· 悬浮球是全局浮层：开启无障碍服务后\n  自动出现，所有应用都能用\n"
@@ -125,6 +133,37 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.addCategory(Intent.CATEGORY_HOME);
         startActivity(i);
+    }
+
+    // ---------------- 无障碍开启被拒解决指南 ----------------
+
+    private void showAccHelp() {
+        String msg = "该提示是系统对「非应用商店安装」应用的敏感权限管控，不是应用故障。"
+                + "请按您的手机品牌尝试：\n\n"
+                + "【华为 / 鸿蒙 HarmonyOS】\n"
+                + "· 设置 → 安全 → 更多安全设置 → 关闭「纯净模式」\n"
+                + "· 屏幕右下角下滑打开「应用管控中心」→ 找到本应用 → 解除管控\n"
+                + "· 弹窗如出现「仍要开启」请直接选它\n\n"
+                + "【小米 / 红米 MIUI·HyperOS】\n"
+                + "· 设置 → 应用设置 → 应用管理 → 自动刷视频 → 权限管理 → 允许无障碍\n"
+                + "· 安装时如提示风险，选「继续安装」\n\n"
+                + "【OPPO / 一加 / realme ColorOS】\n"
+                + "· 设置 → 权限与隐私 → 权限管理 → 允许本应用相关权限\n"
+                + "· 弹窗选「仍要开启」；关闭「应用行为记录」拦截\n\n"
+                + "【vivo / iQOO OriginOS】\n"
+                + "· 设置 → 快捷与辅助 → 无障碍 → 已下载的应用 → 开启\n"
+                + "· i管家 → 权限管理 → 信任本应用\n\n"
+                + "【三星 One UI】\n"
+                + "· 设置 → 辅助功能 → 已安装的服务 → 自动刷视频\n\n"
+                + "【通用】\n"
+                + "· 请从官方 Release 下载安装最新 APK\n"
+                + "· 在系统设置 → 应用管理 → 本应用 → 手动开启无障碍\n"
+                + "· 重启手机后再试";
+        new AlertDialog.Builder(this)
+                .setTitle("开启无障碍被拒？")
+                .setMessage(msg)
+                .setPositiveButton("知道了", null)
+                .show();
     }
 
     // ---------------- 版本更新检测 ----------------
