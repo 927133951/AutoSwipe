@@ -61,7 +61,7 @@ if ([string]::IsNullOrWhiteSpace($Notes)) {
     $Notes = "自动发布 $tag"
 }
 $body = @{ tag_name = $tag; name = $tag; body = $Notes; draft = $false; prerelease = $false } | ConvertTo-Json
-$rel = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$user/AutoSwipe/releases" -Headers $headers -ContentType 'application/json' -Body $body
+$rel = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$user/AutoSwipe/releases" -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 $relId = $rel.id
 Write-Host "  release id: $relId"
 
