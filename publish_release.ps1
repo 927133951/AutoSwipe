@@ -8,6 +8,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
+# git 把进度写到 stderr，PowerShell5 Stop 模式会误判为异常，转发到 stdout 规避
+$env:GIT_REDIRECT_STDERR = '2>&1'
 
 if ($Version -match '^v?[0-9]+\.[0-9]+\.[0-9]+$') { $Version = $Version.TrimStart('v') } else { throw "版本号格式应为 1.2.3" }
 $tag = "v$Version"
@@ -36,7 +38,7 @@ git -C $root add -A
 $hasStaged = git -C $root status --porcelain
 if ($hasStaged) { git -C $root commit -m "release $tag" }
 else { Write-Host "  (无待提交变更)" }
-git -C $root push origin HEAD 2>$null
+git -C $root push origin HEAD
 if ($LASTEXITCODE -ne 0) { throw 'git push failed' }
 
 # ---------- 打 tag 并推送 ----------
@@ -45,7 +47,7 @@ $exists = git -C $root tag -l $tag
 if (-not $exists) {
     git -C $root tag $tag
 }
-git -C $root push origin $tag 2>$null
+git -C $root push origin $tag
 if ($LASTEXITCODE -ne 0) { throw 'git push tag failed' }
 
 # ---------- 创建 Release ----------
