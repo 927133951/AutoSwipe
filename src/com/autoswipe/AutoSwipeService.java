@@ -172,18 +172,33 @@ public class AutoSwipeService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (!autoClosePopup) return;
-        if (event == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
-        CharSequence pkg = event.getPackageName();
-        if (pkg != null && pkg.toString().equals(getPackageName())) return; // 排除自身
-        long now = System.currentTimeMillis();
-        if (now - lastPopupCheck < 800) return;   // 节流
-        lastPopupCheck = now;
-        tryClosePopup();
+        try {
+            if (!autoClosePopup) return;
+            if (event == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+            CharSequence pkg = event.getPackageName();
+            if (pkg != null && pkg.toString().equals(getPackageName())) return; // 排除自身
+            long now = System.currentTimeMillis();
+            if (now - lastPopupCheck < 800) return;   // 节流
+            lastPopupCheck = now;
+            tryClosePopup();
+        } catch (Throwable t) {
+            Log.w(TAG, "onAccessibilityEvent ignored: " + t);
+        }
     }
 
     @Override
     public void onInterrupt() { }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // 旋转屏幕时把悬浮球拉回屏幕内，避免保存的坐标越界导致看得见点不着
+        if (bubble != null && bp != null && wm != null) {
+            bp.x = clampX(bp.x);
+            bp.y = clampY(bp.y);
+            try { wm.updateViewLayout(bubble, bp); } catch (Exception ignored) { }
+        }
+    }
 
     private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
         @Override
@@ -258,8 +273,8 @@ public class AutoSwipeService extends AccessibilityService {
             bx = dm.widthPixels - bubbleSide - dp(14);
             by = (int) (dm.heightPixels * 0.40f);
         }
-        bp.x = bx;
-        bp.y = by;
+        bp.x = clampX(bx);
+        bp.y = clampY(by);
 
         final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
 
@@ -537,7 +552,8 @@ public class AutoSwipeService extends AccessibilityService {
                 CharSequence d = n.getContentDescription();
                 if (d != null && d.length() > 0) sb.append(d).append(' ');
                 for (int i = 0; i < n.getChildCount() && count < 150; i++) {
-                    q.offer(n.getChild(i));
+                    AccessibilityNodeInfo c = n.getChild(i);
+                    if (c != null) q.offer(c);
                 }
             }
             return sb.toString();
@@ -587,14 +603,18 @@ public class AutoSwipeService extends AccessibilityService {
             }
             if (hit && n.isClickable()) return n;
             if (hit) {
-                // 文本命中但不可点击：向上找可点击父节点
+                // 文本命中但不可点击：向上找可点击父节点（限深度防环）
                 AccessibilityNodeInfo p = n.getParent();
-                while (p != null) {
+                int up = 0;
+                while (p != null && up++ < 10) {
                     if (p.isClickable()) return p;
                     p = p.getParent();
                 }
             }
-            for (int i = 0; i < n.getChildCount(); i++) q.offer(n.getChild(i));
+            for (int i = 0; i < n.getChildCount(); i++) {
+                AccessibilityNodeInfo c = n.getChild(i);
+                if (c != null) q.offer(c);
+            }
         }
         return null;
     }
