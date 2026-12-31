@@ -1,4 +1,4 @@
-# 一键发布 GitHub Release（构建 + tag + release + 上传 APK）
+﻿# 一键发布 GitHub Release（构建 + tag + release + 上传 APK）
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File publish_release.ps1 -Version 1.2.0 -Notes "更新内容"
 # 依赖：git（凭据管理器中已保存 GitHub 账号）
@@ -13,7 +13,10 @@ if ($Version -match '^v?[0-9]+\.[0-9]+\.[0-9]+$') { $Version = $Version.TrimStar
 $tag = "v$Version"
 
 # ---------- 读取 GitHub 凭据（来自 Git Credential Manager） ----------
-$credLines = "protocol=https`nhost=github.com`n`n" | git credential fill 2>$null
+$credIn = Join-Path $env:TEMP 'gitcred.txt'
+[System.IO.File]::WriteAllText($credIn, "protocol=https`r`nhost=github.com`r`n`r`n", [System.Text.Encoding]::ASCII)
+$credLines = cmd /c "git credential fill < `"$credIn`""
+Remove-Item $credIn -Force -ErrorAction SilentlyContinue
 if ($LASTEXITCODE -ne 0) { throw '未找到 GitHub 凭据，请先 git push 一次完成登录' }
 $token = ($credLines | Where-Object { $_ -match '^password=' }) -replace '^password=', ''
 $user = ($credLines | Where-Object { $_ -match '^username=' }) -replace '^username=', ''
